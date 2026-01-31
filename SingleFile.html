@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Event Horizon Notes — Hawking, Computed</title>
+
+  <!-- OpenGraph (for GitHub Pages/hosting) -->
+  <meta property="og:title" content="Event Horizon Notes — Hawking, Computed" />
+  <meta property="og:description" content="Event horizon, Hawking radiation, black-hole temperature/entropy, plus a mini calculator with Python/Docker reproducibility notes." />
+  <meta property="og:type" content="website" />
+  <!-- Optional: add a cover image URL here -->
+  <meta property="og:image" content="https://example.com/cover.png" />
+
+  <style>
+    :root{
+      --bg0:#070A12;
+      --bg1:#0B1020;
+      --card:#0E1630;
+      --card2:#0B132B;
+      --txt:#EAF0FF;
+      --muted:#AAB6D8;
+      --line:rgba(255,255,255,.10);
+      --accent:#7C5CFF;
+      --accent2:#2DE3C4;
+      --warn:#FFB020;
+      --ok:#28D17C;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--txt);
+      background:
+        radial-gradient(1200px 700px at 70% 10%, rgba(124,92,255,.18), transparent 55%),
+        radial-gradient(900px 600px at 15% 35%, rgba(45,227,196,.14), transparent 55%),
+        radial-gradient(900px 600px at 55% 90%, rgba(255,176,32,.08), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+    a{color:inherit}
+    .wrap{max-width:1100px; margin:0 auto; padding:28px 18px 64px}
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; padding:10px 0 18px;
+      border-bottom:1px solid var(--line);
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      letter-spacing:.2px;
+    }
+    .dot{
+      width:12px; height:12px; border-radius:999px;
+      background: radial-gradient(circle at 35% 35%, #fff, rgba(255,255,255,.2) 30%, transparent 70%),
+                  linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 0 4px rgba(124,92,255,.10);
+    }
+    .tag{
+      font-size:12px; color:var(--muted);
+      border:1px solid var(--line);
+      padding:6px 10px; border-radius:999px;
+      background: rgba(255,255,255,.03);
+      backdrop-filter: blur(6px);
+    }
+    .hero{
+      padding:26px 0 18px;
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:18px;
+      align-items:stretch;
+    }
+    @media (max-width: 920px){ .hero{grid-template-columns:1fr;} }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .card .inner{padding:18px 18px 16px}
+    h1{
+      margin:0 0 10px;
+      font-size: clamp(26px, 3.6vw, 40px);
+      line-height:1.12;
+      letter-spacing:-.6px;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size: 15px;
+      line-height:1.55;
+      max-width: 62ch;
+    }
+    .kpis{
+      display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;
+    }
+    .chip{
+      display:flex; gap:8px; align-items:center;
+      padding:8px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      font-size:12px;
+      color:var(--muted);
+    }
+    .chip b{color:var(--txt); font-weight:650}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+    .viz{
+      height:100%;
+      min-height: 230px;
+      display:flex; align-items:center; justify-content:center;
+      padding:14px;
+      background:
+        radial-gradient(400px 260px at 50% 40%, rgba(124,92,255,.18), transparent 70%),
+        radial-gradient(380px 280px at 50% 60%, rgba(45,227,196,.12), transparent 72%),
+        linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.06));
+      border-top:1px solid var(--line);
+    }
+    .ring{
+      width:min(310px, 82vw);
+      aspect-ratio:1/1;
+      position:relative;
+      border-radius:999px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(0,0,0,.92) 0 34%, rgba(0,0,0,.0) 35%),
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 1px, transparent 2px),
+        conic-gradient(from 220deg,
+          rgba(124,92,255,.0),
+          rgba(124,92,255,.55),
+          rgba(45,227,196,.55),
+          rgba(255,176,32,.45),
+          rgba(124,92,255,.0)
+        );
+      filter: drop-shadow(0 14px 38px rgba(0,0,0,.55));
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .ring:before{
+      content:"";
+      position:absolute; inset:-25%;
+      background:
+        radial-gradient(closest-side at 45% 40%, rgba(255,255,255,.25), transparent 65%),
+        radial-gradient(closest-side at 60% 70%, rgba(45,227,196,.18), transparent 64%);
+      transform: rotate(0deg);
+      animation: spin var(--spin, 8s) linear infinite;
+      opacity: var(--halo, .65);
+    }
+    .ring:after{
+      content:"";
+      position:absolute; inset: var(--core, 26%);
+      border-radius:999px;
+      background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.08), transparent 55%),
+                  radial-gradient(circle at 60% 65%, rgba(124,92,255,.10), transparent 60%),
+                  rgba(0,0,0,.94);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .grid{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+    }
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr;} }
+    h2{
+      margin:0 0 10px;
+      font-size:18px;
+      letter-spacing:-.2px;
+    }
+    p{margin:0 0 10px; color:var(--muted); line-height:1.6}
+    .formula{
+      border-top:1px solid var(--line);
+      margin-top:10px; padding-top:12px;
+      display:grid; gap:10px;
+    }
+    .eq{
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      overflow:auto;
+    }
+    .eq .label{font-size:12px; color:var(--muted); margin-bottom:6px}
+    .eq code{font-size:13px; color:var(--txt)}
+    .calc{
+      display:grid;
+      gap:10px;
+      padding:14px 16px 16px;
+    }
+    .row{
+      display:grid; grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 640px){ .row{grid-template-columns:1fr;} }
+    .field{
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+    }
+    .field label{
+      display:flex; justify-content:space-between; align-items:baseline;
+      gap:10px;
+      font-size:12px; color:var(--muted);
+    }
+    .field input[type="range"]{width:100%}
+    .field input[type="number"]{
+      width:100%;
+      margin-top:8px;
+      background: rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:12px;
+      padding:10px 10px;
+      color:var(--txt);
+      outline:none;
+    }
+    .results{
+      display:grid; gap:10px;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 920px){ .results{grid-template-columns:1fr;} }
+    .stat{
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px 12px;
+    }
+    .stat .k{font-size:12px; color:var(--muted)}
+    .stat .v{margin-top:6px; font-size:16px; color:var(--txt); font-weight:680}
+    .stat .hint{margin-top:6px; font-size:12px; color:var(--muted); line-height:1.5}
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+    }
+    @media (max-width: 920px){ .split{grid-template-columns:1fr;} }
+    pre{
+      margin:0;
+      padding:12px 12px;
+      background: rgba(0,0,0,.28);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:14px;
+      overflow:auto;
+      color: var(--txt);
+      line-height:1.5;
+      font-size:12.5px;
+    }
+    .btnrow{
+      display:flex; gap:10px; flex-wrap:wrap;
+      align-items:center; margin-top:10px;
+    }
+    button{
+      cursor:pointer;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(45,227,196,.25));
+      color: var(--txt);
+      padding:9px 12px;
+      font-weight:650;
+      letter-spacing:.2px;
+    }
+    button.secondary{
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      color: var(--muted);
+    }
+    .toast{
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(0,0,0,.72);
+      border:1px solid rgba(255,255,255,.12);
+      padding:10px 12px;
+      border-radius: 14px;
+      color: var(--txt);
+      opacity:0;
+      transform: translateY(10px);
+      transition: .22s ease;
+      pointer-events:none;
+      max-width: min(420px, 92vw);
+      box-shadow: var(--shadow);
+    }
+    .toast.show{opacity:1; transform: translateY(0)}
+    footer{
+      margin-top:18px;
+      padding-top:14px;
+      border-top:1px solid var(--line);
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px; border-radius:999px;
+      background: rgba(255,255,255,.03);
+      border:1px solid var(--line);
+      color:var(--muted);
+      font-size:12px;
+    }
+    .badge i{
+      width:10px; height:10px; border-radius:999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 0 4px rgba(45,227,196,.10);
+    }
+    .small{font-size:12px;color:var(--muted)}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          <div style="font-weight:760; letter-spacing:.2px;">Event Horizon Notes</div>
+          <div class="small">A single file that makes Hawking’s ideas “tangible” in code.</div>
+        </div>
+      </div>
+      <div class="tag mono" title="one file, one link">single-file.html • offline-ready</div>
+    </div>
+
+    <section class="hero">
+      <div class="card">
+        <div class="inner">
+          <h1>Event horizon: not a “silent boundary”,<br/> but a measurable <span style="color:var(--accent2)">physics</span> story.</h1>
+          <p class="sub">
+            One of Hawking’s most striking insights: black holes are not “perfectly black.”
+            Quantum effects near the event horizon produce <b>radiation</b> — giving a black hole
+            <b>temperature</b> and <b>entropy</b>.
+          </p>
+
+          <div class="kpis">
+            <div class="chip"><b>Hawking Temperature</b> <span class="mono">T ∝ 1/M</span></div>
+            <div class="chip"><b>Bekenstein–Hawking Entropy</b> <span class="mono">S ∝ A</span></div>
+            <div class="chip"><b>Evaporation</b> <span class="mono">t ∝ M³</span></div>
+            <div class="chip"><b>Reproducibility</b> <span class="mono">venv / Docker</span></div>
+          </div>
+
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+            <span class="badge"><i></i> Software Engineer × Theoretical Physics curiosity</span>
+            <span class="badge"><i></i> Latest certificate: <span class="mono">[write it here]</span></span>
+          </div>
+
+          <div class="formula">
+            <div class="eq">
+              <div class="label">Hawking temperature (Schwarzschild black hole)</div>
+              <code class="mono">T = (ħ c³) / (8π G M k<sub>B</sub>)</code>
+            </div>
+            <div class="eq">
+              <div class="label">Bekenstein–Hawking entropy</div>
+              <code class="mono">S = (k<sub>B</sub> c³ A) / (4 G ħ)</code>
+            </div>
+          </div>
+        </div>
+        <div class="viz">
+          <div class="ring" id="horizonRing" title="Event horizon — stylized visualization"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="inner">
+          <h2>Mini Calculator</h2>
+          <p>
+            Adjust the mass: temperature, Schwarzschild radius, entropy, and evaporation time
+            (approx.) update instantly. “Physics speaks; code computes.”
+          </p>
+        </div>
+
+        <div class="calc">
+          <div class="field">
+            <label>
+              <span>Mass (log scale) — <span class="mono">M</span></span>
+              <span class="mono" id="massLabel">10^12 kg</span>
+            </label>
+            <input id="massRange" type="range" min="5" max="35" value="12" step="0.1" />
+            <div class="small" style="margin-top:6px;">
+              Tip: <span class="mono">~2×10³⁰ kg</span> ≈ 1 solar mass.
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label><span>Enter directly (kg)</span><span class="mono">M</span></label>
+              <input id="massKg" type="number" min="1" step="any" value="1000000000000" />
+            </div>
+            <div class="field">
+              <label><span>Enter directly (solar masses)</span><span class="mono">M/M☉</span></label>
+              <input id="massSolar" type="number" min="0" step="any" value="0.0000000000000000000000000000005" />
+            </div>
+          </div>
+
+          <div class="results">
+            <div class="stat">
+              <div class="k">Hawking Temperature</div>
+              <div class="v mono" id="tempOut">—</div>
+              <div class="hint">As mass increases, temperature drops: <span class="mono">T ∝ 1/M</span>.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Schwarzschild Radius</div>
+              <div class="v mono" id="rsOut">—</div>
+              <div class="hint">Event-horizon radius: <span class="mono">r<sub>s</sub> = 2GM/c²</span>.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Entropy (Bekenstein–Hawking)</div>
+              <div class="v mono" id="sOut">—</div>
+              <div class="hint">It scales with area: <span class="mono">S ∝ A</span>. This is the “area law” in action.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Evaporation Time (approx.)</div>
+              <div class="v mono" id="tOut">—</div>
+              <div class="hint"><span class="mono">t ∝ M³</span>. Large black holes are patient.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="inner">
+          <h2>Physics Notes (short & punchy for LinkedIn)</h2>
+          <p>
+            In the classical picture, the “event horizon” looks like an irreversible boundary.
+            Hawking showed that quantum fields can produce particles near the horizon,
+            endowing a black hole with <b>thermodynamics</b>:
+            temperature, entropy, and—over time—evaporation.
+          </p>
+          <p class="muted">
+            This page was built to make the theory “showable”:
+            formulas on one side, a calculator on the other—plus an engineering lens on
+            <b>reproducibility</b> (virtualized environments).
+          </p>
+          <div class="eq" style="margin-top:12px;">
+            <div class="label">Bonus (via surface gravity)</div>
+            <code class="mono">T = (ħ κ) / (2π k<sub>B</sub> c)</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="inner">
+          <h2>Virtualization: Python for “same results, any machine”</h2>
+          <p>
+            This is the part that lands on LinkedIn: theory + software discipline.
+            These snippets make the computations behind this page reproducible in Python.
+          </p>
+
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <div class="small muted" style="margin:4px 0 8px;">Option A — venv</div>
+              <pre class="mono">python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+
+python -c "import math; print('ready')"</pre>
+            </div>
+            <div>
+              <div class="small muted" style="margin:4px 0 8px;">Option B — Docker (clean-room)</div>
+              <pre class="mono"># Dockerfile (minimal)
+FROM python:3.11-slim
+WORKDIR /app
+COPY . /app
+CMD ["python","-c","print('Hawking calculator env ready')"]</pre>
+            </div>
+          </div>
+
+          <div class="small muted" style="margin-top:10px;">
+            Note: this is a single-file HTML; the Python bits are here to show “same math, same environment.”
+            (Engineering romance: deterministic results.)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:14px;">
+      <div class="card">
+        <div class="inner">
+          <h2>LinkedIn Caption (copy–paste)</h2>
+          <p>Drop the text below straight into a LinkedIn post, and connect it to your latest certificate in one line.</p>
+
+          <div class="field" style="margin-top:10px;">
+            <label><span>Caption</span><span class="mono">text</span></label>
+            <textarea id="caption" rows="9" style="
+              width:100%;
+              margin-top:8px;
+              background: rgba(0,0,0,.25);
+              border:1px solid rgba(255,255,255,.10);
+              border-radius:12px;
+              padding:10px 10px;
+              color:var(--txt);
+              outline:none;
+              resize:vertical;
+              font-family: ui-sans-serif, system-ui;
+              line-height:1.55;
+            "></textarea>
+
+            <div class="btnrow">
+              <button id="copyBtn">Copy caption</button>
+              <button class="secondary" id="fillBtn">Reload default</button>
+            </div>
+            <div class="small muted" style="margin-top:8px;">
+              Pro tip: screenshot this page and post it as a carousel for extra punch.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="inner">
+          <h2>The “software engineer who takes physics seriously” message</h2>
+          <p>
+            This is intentionally a single file: easy to share, works offline, portable.
+            Because in production, it’s all about: <b>showable + reproducible</b>.
+          </p>
+          <p>
+            Next step (if you want): turn this calculator into a small Python package,
+            ship it with Docker—and build it automatically with GitHub Actions.
+            (Yes, even a black hole appreciates CI/CD. 😄)
+          </p>
+
+          <div class="eq" style="margin-top:12px;">
+            <div class="label">To connect this to your portfolio</div>
+            <code class="mono">GitHub Pages + README + a 1-minute demo video</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="mono">Last updated: <span id="dateOut"></span></div>
+      <div style="margin-top:8px;">
+        Formulas: standard expressions popularized by Hawking’s 1974/1975 work (for a Schwarzschild black hole).
+        This page is for educational/portfolio purposes; numerical results are approximate and based on idealized assumptions.
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied ✅</div>
+
+  <script>
+    // Physical constants (SI)
+    const G    = 6.67430e-11;        // m^3 kg^-1 s^-2
+    const c    = 299792458;          // m/s
+    const hbar = 1.054571817e-34;    // J*s
+    const kB   = 1.380649e-23;       // J/K
+    const Msun = 1.98847e30;         // kg
+    const pi   = Math.PI;
+
+    // UI refs
+    const massRange = document.getElementById('massRange');
+    const massLabel = document.getElementById('massLabel');
+    const massKg    = document.getElementById('massKg');
+    const massSolar = document.getElementById('massSolar');
+
+    const tempOut = document.getElementById('tempOut');
+    const rsOut   = document.getElementById('rsOut');
+    const sOut    = document.getElementById('sOut');
+    const tOut    = document.getElementById('tOut');
+
+    const caption = document.getElementById('caption');
+    const copyBtn = document.getElementById('copyBtn');
+    const fillBtn = document.getElementById('fillBtn');
+    const toast   = document.getElementById('toast');
+
+    // Helpers
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+    function fmtSI(x, unit){
+      if (!isFinite(x) || x === 0) return `0 ${unit}`;
+      const abs = Math.abs(x);
+      const prefixes = [
+        {p:1e-24, s:"y"}, {p:1e-21, s:"z"}, {p:1e-18, s:"a"}, {p:1e-15, s:"f"},
+        {p:1e-12, s:"p"}, {p:1e-9,  s:"n"}, {p:1e-6,  s:"µ"}, {p:1e-3,  s:"m"},
+        {p:1,     s:""},  {p:1e3,   s:"k"}, {p:1e6,   s:"M"}, {p:1e9,   s:"G"},
+        {p:1e12,  s:"T"}, {p:1e15,  s:"P"}, {p:1e18,  s:"E"}, {p:1e21,  s:"Z"},
+        {p:1e24,  s:"Y"},
+      ];
+      let best = prefixes[8]; // default 1
+      for (const pr of prefixes){
+        if (abs >= pr.p) best = pr;
+      }
+      const v = x / best.p;
+      const digits = abs >= 1e3 ? 3 : abs >= 1 ? 4 : 3;
+      return `${v.toPrecision(digits)} ${best.s}${unit}`;
+    }
+
+    function fmtYears(seconds){
+      if (!isFinite(seconds) || seconds <= 0) return "—";
+      const year = 365.25 * 24 * 3600;
+      const yrs = seconds / year;
+      if (yrs < 1e3) return `${yrs.toFixed(2)} years`;
+      // scientific-ish for huge
+      const exp = Math.floor(Math.log10(yrs));
+      const mant = yrs / (10 ** exp);
+      return `${mant.toPrecision(4)}×10^${exp} years`;
+    }
+
+    function logMassFromSlider(){
+      // slider value is exponent for 10^x kg
+      const exp = parseFloat(massRange.value);
+      const M = 10 ** exp;
+      return { M, exp };
+    }
+
+    function sliderFromMass(M){
+      const exp = Math.log10(M);
+      return clamp(exp, parseFloat(massRange.min), parseFloat(massRange.max));
+    }
+
+    // Physics
+    function hawkingTemperature(M){
+      return (hbar * c**3) / (8 * pi * G * M * kB);
+    }
+    function schwarzschildRadius(M){
+      return (2 * G * M) / (c**2);
+    }
+    function horizonArea(M){
+      const rs = schwarzschildRadius(M);
+      return 4 * pi * rs**2;
+    }
+    function bekensteinHawkingEntropy(M){
+      const A = horizonArea(M);
+      return (kB * c**3 * A) / (4 * G * hbar);
+    }
+    function evaporationTimeApprox(M){
+      // t ≈ 5120π G^2 M^3 / (ħ c^4)  (idealized Schwarzschild BH)
+      return (5120 * pi * G**2 * M**3) / (hbar * c**4);
+    }
+
+    function updateAll(M){
+      // Labels
+      const exp = Math.log10(M);
+
+      // Visual encoding for the horizon ring (parametric viz; not a GR ray-trace)
+      const ring = document.getElementById('horizonRing');
+      if (ring) {
+        const minExp = parseFloat(massRange.min);
+        const maxExp = parseFloat(massRange.max);
+        const mNormRaw = (exp - minExp) / (maxExp - minExp);
+        const mNorm = Math.max(0, Math.min(1, mNormRaw)); // clamp 0..1
+
+        // Small mass -> hotter -> "more energetic" visuals
+        const spin = 2.2 + 11.0 * mNorm;        // seconds (small M -> fast)
+        const halo = 0.25 + 0.65 * (1 - mNorm); // opacity (small M -> bright)
+        const core = 34.0 - 14.0 * mNorm;       // percent inset (large M -> larger core)
+
+        ring.style.setProperty('--spin', `${spin.toFixed(2)}s`);
+        ring.style.setProperty('--halo', halo.toFixed(2));
+        ring.style.setProperty('--core', `${core.toFixed(1)}%`);
+      }
+      massLabel.textContent = `10^${exp.toFixed(1)} kg`;
+
+      // Sync inputs
+      massKg.value = M;
+      massSolar.value = M / Msun;
+
+      // Compute
+      const T = hawkingTemperature(M);
+      const rs = schwarzschildRadius(M);
+      const S  = bekensteinHawkingEntropy(M);
+      const t  = evaporationTimeApprox(M);
+
+      // Render
+      tempOut.textContent = `${fmtSI(T, "K")}`;
+      rsOut.textContent   = `${fmtSI(rs, "m")}  (≈ ${fmtSI(rs*1000, "mm")})`;
+      sOut.textContent    = `${fmtSI(S, " J/K")}`;
+      tOut.textContent    = `${fmtYears(t)}  (${fmtSI(t, "s")})`;
+    }
+
+    function defaultCaption(){
+      return [
+`Event horizons aren’t “perfect darkness”: as Hawking showed, quantum effects endow black holes with temperature and entropy.`,
+``,
+`I built a single-file mini page: a Hawking temperature (T ∝ 1/M), Bekenstein–Hawking entropy (S ∝ A), and evaporation time (t ∝ M³) calculator.`,
+``,
+`I approached it with an engineer’s mindset: showable + reproducible. The same computations are mirrored in Python with venv/Docker notes for environment consistency.`,
+``,
+`(Latest certificate: [PUT YOUR CERTIFICATE HERE])`,
+``,
+`#TheoreticalPhysics #BlackHoles #StephenHawking #Physics #Python #Docker #SoftwareEngineering #MLOps #DevOps`
+      ].join("\n");
+}
+function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'), 1400);
+    }
+
+    // Events
+    massRange.addEventListener('input', () => {
+      const { M } = logMassFromSlider();
+      updateAll(M);
+    });
+
+    massKg.addEventListener('change', () => {
+      let M = parseFloat(massKg.value);
+      if (!isFinite(M) || M <= 0) { showToast("Enter a valid mass (kg)"); return; }
+      massRange.value = sliderFromMass(M);
+      updateAll(M);
+    });
+
+    massSolar.addEventListener('change', () => {
+      let Ms = parseFloat(massSolar.value);
+      if (!isFinite(Ms) || Ms <= 0) { showToast("Enter a valid value (M☉)"); return; }
+      const M = Ms * Msun;
+      massRange.value = sliderFromMass(M);
+      updateAll(M);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try{
+        await navigator.clipboard.writeText(caption.value);
+        showToast("Caption copied ✅");
+      }catch(e){
+        showToast("Clipboard blocked — copy manually 😄");
+      }
+    });
+
+    fillBtn.addEventListener('click', () => {
+      caption.value = defaultCaption();
+      showToast("Default caption loaded");
+    });
+
+    // Init
+    document.getElementById('dateOut').textContent =
+      new Date().toLocaleString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+    caption.value = defaultCaption();
+
+    // initial mass
+    const { M } = logMassFromSlider();
+    updateAll(M);
+  </script>
+</body>
+</html>

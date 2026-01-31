@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200" height="250" viewBox="0 0 1200 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g1" x1="120" y1="40" x2="1120" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C5CFF"/>
+      <stop offset="0.52" stop-color="#2DE3C4"/>
+      <stop offset="1" stop-color="#FFB020"/>
+    </linearGradient>
+
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(260 125) rotate(0) scale(420 170)">
+      <stop stop-color="#7C5CFF" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#2DE3C4" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="shadow" x="-30" y="-30" width="1260" height="310" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <filter id="softGlow" x="-30" y="-30" width="1260" height="310" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feColorMatrix in="blur" type="matrix"
+        values="1 0 0 0 0
+                0 1 0 0 0
+                0 0 1 0 0
+                0 0 0 0.55 0" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Transparent background by default -->
+  <g filter="url(#shadow)">
+    <!-- Outer pill -->
+    <rect x="40" y="40" width="1120" height="170" rx="34" fill="#0B1020" fill-opacity="0.88" stroke="url(#g1)" stroke-width="2.5"/>
+    <rect x="40" y="40" width="1120" height="170" rx="34" fill="url(#glow)"/>
+    <!-- Inner subtle border -->
+    <rect x="52" y="52" width="1096" height="146" rx="28" stroke="#FFFFFF" stroke-opacity="0.10"/>
+
+    <!-- Left icon: horizon ring -->
+    <g transform="translate(92 74)" filter="url(#softGlow)">
+      <circle cx="52" cy="52" r="52" fill="#0E1630" stroke="#FFFFFF" stroke-opacity="0.12"/>
+      <path d="M52 6C77.4051 6 98 26.5949 98 52C98 77.4051 77.4051 98 52 98C26.5949 98 6 77.4051 6 52C6 26.5949 26.5949 6 52 6Z"
+            stroke="url(#g1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="210 70"/>
+      <circle cx="52" cy="52" r="22" fill="#070A12" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <path d="M35 52h34" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+      <path d="M52 35v34" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Text -->
+    <g transform="translate(230 78)">
+      <text x="0" y="0" fill="#EAF0FF" font-size="28" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial" font-weight="750">
+        PRINCIPLED BUILD • EVENT HORIZON NOTES
+      </text>
+      <text x="0" y="34" fill="#AAB6D8" font-size="16" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial" font-weight="520">
+        Hawking temperature (T ∝ 1/M) • Entropy (S ∝ A) • Evaporation (t ∝ M³) — computed, not just quoted
+      </text>
+      <text x="0" y="62" fill="#AAB6D8" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="600">
+        single-file HTML • offline-ready • reproducible env: venv / Docker
+      </text>
+    </g>
+
+    <!-- Right badges -->
+    <g transform="translate(865 92)">
+      <rect x="0" y="0" width="275" height="36" rx="18" fill="#0E1630" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <circle cx="20" cy="18" r="6" fill="#2DE3C4"/>
+      <text x="34" y="23" fill="#EAF0FF" font-size="14" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">
+        python-ready
+      </text>
+
+      <rect x="0" y="48" width="275" height="36" rx="18" fill="#0E1630" stroke="#FFFFFF" stroke-opacity="0.10"/>
+      <circle cx="20" cy="66" r="6" fill="#7C5CFF"/>
+      <text x="34" y="71" fill="#EAF0FF" font-size="14" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">
+        devops mindset
+      </text>
+    </g>
+  </g>
+</svg>
